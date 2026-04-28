@@ -6,6 +6,8 @@ import 'handlers/scan_id_handler.dart';
 import 'handlers/verify_face_handler.dart';
 import 'handlers/register_handler.dart';
 import 'handlers/student_handler.dart';
+import 'handlers/analyze_id_handler.dart';
+import 'handlers/dataset_handler.dart';
 
 Router createRouter() {
   final router = Router();
@@ -21,7 +23,14 @@ Router createRouter() {
   router.post('/api/v1/scan-id', scanIdHandler);
   router.post('/api/v1/verify-face', verifyFaceHandler);
   router.post('/api/v1/register', registerHandler);
+  router.post('/api/v1/analyze-id', analyzeIdHandler);
   router.get('/api/v1/student/<studentId>', studentHandler);
+  
+  // Dataset management endpoints
+  router.post('/api/v1/dataset/store', storeDatasetHandler);
+  router.get('/api/v1/dataset/stats', getDatasetStatsHandler);
+  router.get('/api/v1/dataset/student/<studentId>', getStudentImagesHandler);
+  router.delete('/api/v1/dataset/student/<studentId>', deleteStudentDatasetHandler);
 
   // 404 handler
   router.all('/<ignored|.*>', (Request request) {

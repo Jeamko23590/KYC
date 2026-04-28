@@ -253,6 +253,102 @@ X-API-Key: your-api-key-here
 }
 ```
 
+### 7. Analyze ID Card (Full OCR + Photo Extraction + Face Comparison)
+
+Extract ALL text details from ID card, extract the photo, and optionally compare with live face.
+
+```http
+POST /api/v1/analyze-id
+Content-Type: multipart/form-data
+X-API-Key: your-api-key-here
+
+Form Data:
+- id_card: File (ID card image)
+- live_face: File (Optional: Live face photo to compare with ID photo)
+```
+
+**Response (Without Face Comparison):**
+```json
+{
+  "success": true,
+  "idCard": {
+    "rawText": "STUDENT ID CARD\n26-4-3552\nName: John Doe\nDepartment: Computer Science\nYear: 2026\nDOB: 01/15/2004\nEmail: john@university.edu",
+    "parsedData": {
+      "studentId": "2643552",
+      "name": "John Doe",
+      "department": "Computer Science",
+      "year": "2026",
+      "dateOfBirth": "01/15/2004",
+      "email": "john@university.edu"
+    },
+    "allLines": [
+      {
+        "text": "STUDENT ID CARD",
+        "bounds": {"left": 120, "top": 50, "width": 200, "height": 30}
+      },
+      {
+        "text": "26-4-3552",
+        "bounds": {"left": 150, "top": 100, "width": 120, "height": 25}
+      }
+    ],
+    "confidence": 0.92,
+    "photoExtracted": true,
+    "photoBounds": {
+      "x": 50,
+      "y": 80,
+      "width": 120,
+      "height": 150
+    }
+  }
+}
+```
+
+**Response (With Face Comparison):**
+```json
+{
+  "success": true,
+  "idCard": {
+    "rawText": "...",
+    "parsedData": {
+      "studentId": "2643552",
+      "name": "John Doe",
+      "department": "Computer Science",
+      "year": "2026",
+      "dateOfBirth": "01/15/2004",
+      "email": "john@university.edu"
+    },
+    "confidence": 0.92,
+    "photoExtracted": true
+  },
+  "faceComparison": {
+    "matched": true,
+    "similarity": 0.87,
+    "confidence": 0.93,
+    "threshold": 0.60,
+    "message": "Live face matches ID card photo"
+  }
+}
+```
+
+**Response (Face Mismatch):**
+```json
+{
+  "success": true,
+  "idCard": {
+    "rawText": "...",
+    "parsedData": {...},
+    "photoExtracted": true
+  },
+  "faceComparison": {
+    "matched": false,
+    "similarity": 0.42,
+    "confidence": 0.50,
+    "threshold": 0.60,
+    "message": "Live face does not match ID card photo"
+  }
+}
+```
+
 ## Error Codes
 
 | Code | Description |
@@ -353,6 +449,168 @@ $result = json_decode($response, true);
 print_r($result);
 curl_close($ch);
 ?>
+```
+
+### Analyze ID Card (Full OCR + Face Comparison)
+
+#### Python
+
+```python
+import requests
+
+API_URL = "http://localhost:8080/api/v1"
+API_KEY = "your-api-key-here"
+
+# Analyze ID card only (extract all text and photo)
+with open("id_card.jpg", "rb") as id_img:
+    response = requests.post(
+        f"{API_URL}/analyze-id",
+        headers={"X-API-Key": API_KEY},
+        files={"id_card": id_img}
+    )
+    result = response.json()
+    
+    if result['success']:
+        parsed = result['idCard']['parsedData']
+        print(f"Student ID: {parsed.get('studentId')}")
+        print(f"Name: {parsed.get('name')}")
+        print(f"Department: {parsed.get('department')}")
+        print(f"Year: {parsed.get('year')}")
+        print(f"DOB: {parsed.get('dateOfBirth')}")
+        print(f"Email: {parsed.get('email')}")
+        
+        if result['idCard']['photoExtracted']:
+            print("✅ ID photo extracted successfully")
+
+# Analyze ID card AND compare with live face
+with open("id_card.jpg", "rb") as id_img, \
+     open("live_face.jpg", "rb") as face_img:
+    
+    response = requests.post(
+        f"{API_URL}/analyze-id",
+        headers={"X-API-Key": API_KEY},
+        files={
+            "id_card": id_img,
+            "live_face": face_img
+        }
+    )
+    result = response.json()
+    
+    if result['success']:
+        # Show parsed data
+        parsed = result['idCard']['parsedData']
+        print(f"\n📋 ID Card Data:")
+        print(f"   Name: {parsed.get('name')}")
+        print(f"   Student ID: {parsed.get('studentId')}")
+        
+        # Show face comparison
+        if 'faceComparison' in result:
+            comparison = result['faceComparison']
+            if comparison['matched']:
+                print(f"\n✅ Face Match!")
+                print(f"   Similarity: {comparison['similarity']:.2%}")
+                print(f"   {comparison['message']}")
+            else:
+                print(f"\n❌ Face Mismatch!")
+                print(f"   Similarity: {comparison['similarity']:.2%}")
+                print(f"   {comparison['message']}")
+```
+
+#### Node.js
+
+```javascript
+const FormData = require('form-data');
+const fs = require('fs');
+const axios = require('axios');
+
+const API_URL = 'http://localhost:8080/api/v1';
+const API_KEY = 'your-api-key-here';
+
+// Analyze ID card only
+async function analyzeIdCard(idCardPath) {
+  const form = new FormData();
+  form.append('id_card', fs.createReadStream(idCardPath));
+
+  const response = await axios.post(`${API_URL}/analyze-id`, form, {
+    headers: {
+      ...form.getHeaders(),
+      'X-API-Key': API_KEY
+    }
+  });
+
+  const result = response.data;
+  
+  if (result.success) {
+    const parsed = result.idCard.parsedData;
+    console.log('Student ID:', parsed.studentId);
+    console.log('Name:', parsed.name);
+    console.log('Department:', parsed.department);
+    console.log('Year:', parsed.year);
+    console.log('DOB:', parsed.dateOfBirth);
+    console.log('Email:', parsed.email);
+    
+    if (result.idCard.photoExtracted) {
+      console.log('✅ ID photo extracted successfully');
+    }
+  }
+}
+
+// Analyze ID card AND compare with live face
+async function analyzeIdWithFaceComparison(idCardPath, liveFacePath) {
+  const form = new FormData();
+  form.append('id_card', fs.createReadStream(idCardPath));
+  form.append('live_face', fs.createReadStream(liveFacePath));
+
+  const response = await axios.post(`${API_URL}/analyze-id`, form, {
+    headers: {
+      ...form.getHeaders(),
+      'X-API-Key': API_KEY
+    }
+  });
+
+  const result = response.data;
+  
+  if (result.success) {
+    // Show parsed data
+    const parsed = result.idCard.parsedData;
+    console.log('\n📋 ID Card Data:');
+    console.log('   Name:', parsed.name);
+    console.log('   Student ID:', parsed.studentId);
+    
+    // Show face comparison
+    if (result.faceComparison) {
+      const comparison = result.faceComparison;
+      if (comparison.matched) {
+        console.log('\n✅ Face Match!');
+        console.log(`   Similarity: ${(comparison.similarity * 100).toFixed(1)}%`);
+        console.log(`   ${comparison.message}`);
+      } else {
+        console.log('\n❌ Face Mismatch!');
+        console.log(`   Similarity: ${(comparison.similarity * 100).toFixed(1)}%`);
+        console.log(`   ${comparison.message}`);
+      }
+    }
+  }
+}
+
+// Usage
+analyzeIdCard('id_card.jpg');
+analyzeIdWithFaceComparison('id_card.jpg', 'live_face.jpg');
+```
+
+#### cURL
+
+```bash
+# Analyze ID card only
+curl -X POST http://localhost:8080/api/v1/analyze-id \
+  -H "X-API-Key: your-api-key-here" \
+  -F "id_card=@id_card.jpg"
+
+# Analyze ID card and compare with live face
+curl -X POST http://localhost:8080/api/v1/analyze-id \
+  -H "X-API-Key: your-api-key-here" \
+  -F "id_card=@id_card.jpg" \
+  -F "live_face=@live_face.jpg"
 ```
 
 ## Security Best Practices
