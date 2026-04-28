@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  face-recognition-api:
+    build: .
+    container_name: face-recognition-api
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - API_KEYS_PATH=config/api_keys.json
+      - STUDENT_DB_PATH=data/students.json
+      - LOG_LEVEL=info
+      - MAX_IMAGE_SIZE=2097152
+      - FACE_MATCH_THRESHOLD=0.60
+    volumes:
+      - ./config:/app/config
+      - ./data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s

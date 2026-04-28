@@ -1,0 +1,24 @@
+# Dart
+.dart_tool/
+.packages
+build/
+pubspec.lock
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Data
+data/
+temp_*
+
+# Config (uncomment in production)
+# config/api_keys.json
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

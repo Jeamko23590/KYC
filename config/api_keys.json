@@ -1,0 +1,11 @@
+{
+  "keys": [
+    {
+      "key": "frapi_demo_key_12345678901234567890123456789012",
+      "name": "Demo API Key",
+      "permissions": ["verify", "register"],
+      "createdAt": "2026-04-10T00:00:00.000Z",
+      "active": true
+    }
+  ]
+}
